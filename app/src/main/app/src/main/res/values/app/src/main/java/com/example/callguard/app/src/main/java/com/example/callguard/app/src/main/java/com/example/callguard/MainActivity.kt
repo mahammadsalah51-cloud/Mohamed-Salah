@@ -8,7 +8,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val tv = TextView(this)
-        tv.text = "حامي المكالمات شغال"
+        tv.text = "النسخة 999 - شغال"
         tv.textSize = 24f
         setContentView(tv)
     }
