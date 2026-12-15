@@ -40,8 +40,11 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-fun isScreener(c: Context): Boolean =
-    c.getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_CALL_SCREENING)
+fun isScreener(c: Context): Boolean = try {
+    c.getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_CALL_SCREENING) == true
+} catch (_: Exception) {
+    false
+}
 
 @Composable
 fun App() {
@@ -71,13 +74,25 @@ fun App() {
         }
         Spacer(Modifier.height(8.dp))
         if (!hasRole) {
-            Button(onClick = {
-                val rm = ctx.getSystemService(RoleManager::class.java)
-                roleLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING))
-            }, Modifier.fillMaxWidth()) { Text("الخطوة 1: اختار التطبيق كمصفّي للمكالمات (مطلوب)") }
+            Button(
+                onClick = {
+                    try {
+                        val rm = ctx.getSystemService(RoleManager::class.java)
+                        val intent = rm?.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING)
+                        if (intent != null) roleLauncher.launch(intent)
+                    } catch (_: Exception) {
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("الخطوة 1: اختار التطبيق كمصفّي للمكالمات (مطلوب)")
+            }
         }
         if (!hasContacts) {
-            Button(onClick = { permLauncher.launch(Manifest.permission.READ_CONTACTS) }, Modifier.fillMaxWidth()) {
+            Button(
+                onClick = { permLauncher.launch(Manifest.permission.READ_CONTACTS) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Text("الخطوة 2: اسمح بقراءة جهات الاتصال (لمعرفة المفضلة)")
             }
         }
@@ -131,13 +146,21 @@ fun BlackTab(store: Store, v: Int, bump: () -> Unit) {
         phone, { phone = it }, Modifier.fillMaxWidth(), label = { Text("الرقم") }, singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
     )
-    Button(onClick = {
-        if (phone.count { it.isDigit() } >= 5) {
-            store.addBlack(Entry(name.trim(), phone.trim())); name = ""; phone = ""; bump()
-        }
-    }, Modifier.fillMaxWidth()) { Text("إضافة للقائمة") }
+    Button(
+        onClick = {
+            if (phone.count { it.isDigit() } >= 5) {
+                store.addBlack(Entry(name.trim(), phone.trim()))
+                name = ""
+                phone = ""
+                bump()
+            }
+        },
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text("إضافة للقائمة")
+    }
     LazyColumn {
-        items(list) { b ->
+        items(list, key = { it.phone }) { b ->
             ListItem(
                 headlineContent = { Text(b.name.ifBlank { b.phone }) },
                 supportingContent = { Text(b.phone) },
@@ -150,7 +173,10 @@ fun BlackTab(store: Store, v: Int, bump: () -> Unit) {
 
 @Composable
 fun RadioRow(selected: Boolean, label: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         RadioButton(selected = selected, onClick = null)
         Spacer(Modifier.width(8.dp))
         Text(label)
